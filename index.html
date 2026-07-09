@@ -1,0 +1,552 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Typing Test — Load the Page</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,400;9..144,600;9..144,700&family=IBM+Plex+Mono:wght@400;500;600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink: #14151a;
+    --paper-surface: #1e202a;
+    --paper: #e8e6df;
+    --paper-dim: #b9b6ac;
+    --brass: #d9a441;
+    --ribbon-red: #c1443c;
+    --ink-green: #6b8f71;
+    --line: rgba(232,230,223,0.12);
+    --line-strong: rgba(232,230,223,0.22);
+  }
+
+  * { box-sizing: border-box; }
+
+  html, body {
+    margin: 0;
+    padding: 0;
+    background: var(--ink);
+    color: var(--paper);
+    font-family: 'Inter', sans-serif;
+    min-height: 100vh;
+  }
+
+  body {
+    background-image:
+      radial-gradient(circle at 15% 10%, rgba(217,164,65,0.05), transparent 40%),
+      radial-gradient(circle at 85% 90%, rgba(107,143,113,0.05), transparent 40%);
+  }
+
+  .wrap {
+    max-width: 840px;
+    margin: 0 auto;
+    padding: 56px 24px 80px;
+  }
+
+  header {
+    display: flex;
+    justify-content: space-between;
+    align-items: flex-end;
+    margin-bottom: 40px;
+    border-bottom: 1px solid var(--line);
+    padding-bottom: 20px;
+  }
+
+  .title-block h1 {
+    font-family: 'Fraunces', serif;
+    font-optical-sizing: auto;
+    font-weight: 600;
+    font-size: 2.1rem;
+    margin: 0 0 4px;
+    letter-spacing: -0.01em;
+  }
+
+  .title-block p {
+    margin: 0;
+    color: var(--paper-dim);
+    font-size: 0.9rem;
+    font-family: 'IBM Plex Mono', monospace;
+  }
+
+  .carriage-count {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.8rem;
+    color: var(--brass);
+    text-align: right;
+    line-height: 1.5;
+  }
+
+  /* Stat rail */
+  .stat-rail {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 1px;
+    background: var(--line);
+    border: 1px solid var(--line);
+    margin-bottom: 28px;
+  }
+
+  .stat {
+    background: var(--ink);
+    padding: 16px 18px;
+    position: relative;
+  }
+
+  .stat .label {
+    font-size: 0.68rem;
+    text-transform: uppercase;
+    letter-spacing: 0.09em;
+    color: var(--paper-dim);
+    font-family: 'Inter', sans-serif;
+    margin-bottom: 6px;
+  }
+
+  .stat .value {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.7rem;
+    font-weight: 600;
+    color: var(--paper);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .stat.accent .value { color: var(--brass); }
+
+  /* The "page" — the typing surface */
+  .page {
+    background: var(--paper-surface);
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    padding: 40px 36px 28px;
+    position: relative;
+    box-shadow: 0 24px 60px -30px rgba(0,0,0,0.6);
+  }
+
+  .page::before {
+    content: '';
+    position: absolute;
+    top: 0; left: 24px; right: 24px;
+    height: 3px;
+    background: repeating-linear-gradient(
+      90deg,
+      var(--brass) 0 18px,
+      transparent 18px 26px
+    );
+    opacity: 0.55;
+    border-radius: 0 0 3px 3px;
+  }
+
+  .passage {
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1.28rem;
+    line-height: 1.9;
+    letter-spacing: 0.01em;
+    color: var(--paper-dim);
+    user-select: none;
+    min-height: 152px;
+  }
+
+  .passage span {
+    position: relative;
+    border-radius: 2px;
+    transition: background-color 0.08s ease;
+  }
+
+  .passage span.correct { color: var(--ink-green); }
+  .passage span.incorrect {
+    color: var(--ribbon-red);
+    background: rgba(193,68,60,0.14);
+    text-decoration: underline;
+    text-decoration-color: rgba(193,68,60,0.5);
+  }
+  .passage span.current {
+    color: var(--paper);
+  }
+  .passage span.current::before {
+    content: '';
+    position: absolute;
+    left: -1px; top: -2px; bottom: -2px;
+    width: 2px;
+    background: var(--brass);
+    animation: blink 1s step-end infinite;
+  }
+
+  @keyframes blink {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0; }
+  }
+
+  .type-input {
+    width: 100%;
+    margin-top: 20px;
+    background: rgba(20,21,26,0.6);
+    border: 1px solid var(--line);
+    border-radius: 2px;
+    color: var(--paper);
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 1rem;
+    padding: 12px 14px;
+    outline: none;
+    resize: none;
+  }
+
+  .type-input:focus {
+    border-color: var(--brass);
+  }
+
+  .type-input::placeholder { color: var(--paper-dim); }
+
+  .controls {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    margin-top: 22px;
+  }
+
+  .hint {
+    font-size: 0.82rem;
+    color: var(--paper-dim);
+    font-family: 'Inter', sans-serif;
+  }
+
+  .hint kbd {
+    background: rgba(232,230,223,0.08);
+    border: 1px solid var(--line-strong);
+    border-radius: 3px;
+    padding: 1px 6px;
+    font-family: 'IBM Plex Mono', monospace;
+    font-size: 0.78rem;
+  }
+
+  button.reload {
+    background: transparent;
+    border: 1px solid var(--line-strong);
+    color: var(--paper);
+    font-family: 'Inter', sans-serif;
+    font-weight: 500;
+    font-size: 0.88rem;
+    padding: 9px 18px;
+    border-radius: 3px;
+    cursor: pointer;
+    transition: border-color 0.15s ease, color 0.15s ease;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+  }
+
+  button.reload:hover {
+    border-color: var(--brass);
+    color: var(--brass);
+  }
+
+  /* Results */
+  .results {
+    display: none;
+    margin-top: 28px;
+    border-top: 1px solid var(--line);
+    padding-top: 28px;
+  }
+
+  .results.show { display: block; }
+
+  .results h2 {
+    font-family: 'Fraunces', serif;
+    font-weight: 600;
+    font-size: 1.4rem;
+    margin: 0 0 18px;
+  }
+
+  .stamp-row {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 18px;
+    margin-bottom: 22px;
+  }
+
+  .stamp {
+    text-align: center;
+    padding: 18px 10px;
+    border: 1.5px solid var(--line-strong);
+    border-radius: 4px;
+    transform: rotate(-0.6deg);
+  }
+
+  .stamp:nth-child(2) { transform: rotate(0.5deg); }
+  .stamp:nth-child(3) { transform: rotate(-0.3deg); }
+
+  .stamp .big {
+    font-family: 'IBM Plex Mono', monospace;
+    font-weight: 700;
+    font-size: 2.4rem;
+    color: var(--brass);
+    line-height: 1;
+  }
+
+  .stamp .small {
+    margin-top: 6px;
+    font-size: 0.72rem;
+    text-transform: uppercase;
+    letter-spacing: 0.1em;
+    color: var(--paper-dim);
+  }
+
+  .stamp.err .big { color: var(--ribbon-red); }
+  .stamp.acc .big { color: var(--ink-green); }
+
+  footer {
+    text-align: center;
+    margin-top: 48px;
+    font-size: 0.78rem;
+    color: var(--paper-dim);
+    font-family: 'Inter', sans-serif;
+  }
+
+  @media (max-width: 600px) {
+    .wrap { padding: 32px 16px 60px; }
+    header { flex-direction: column; align-items: flex-start; gap: 10px; }
+    .stat-rail { grid-template-columns: repeat(2, 1fr); }
+    .passage { font-size: 1.08rem; line-height: 1.85; }
+    .stamp-row { grid-template-columns: 1fr; }
+    .controls { flex-direction: column; gap: 14px; align-items: stretch; }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .passage span.current::before { animation: none; opacity: 1; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <div class="title-block">
+      <h1>Load the Page</h1>
+      <p>a typing speed &amp; accuracy test</p>
+    </div>
+    <div class="carriage-count" id="passageCounter">passage 1 / 6</div>
+  </header>
+
+  <div class="stat-rail">
+    <div class="stat accent">
+      <div class="label">Time</div>
+      <div class="value" id="statTime">0.0s</div>
+    </div>
+    <div class="stat accent">
+      <div class="label">WPM</div>
+      <div class="value" id="statWpm">0</div>
+    </div>
+    <div class="stat">
+      <div class="label">Accuracy</div>
+      <div class="value" id="statAcc">100%</div>
+    </div>
+    <div class="stat">
+      <div class="label">Errors</div>
+      <div class="value" id="statErr">0</div>
+    </div>
+  </div>
+
+  <div class="page">
+    <div class="passage" id="passage" tabindex="-1"></div>
+    <textarea
+      class="type-input"
+      id="typeInput"
+      rows="2"
+      placeholder="Click here and start typing to load the page…"
+      autocomplete="off"
+      autocorrect="off"
+      autocapitalize="off"
+      spellcheck="false"
+    ></textarea>
+
+    <div class="controls">
+      <div class="hint">Press <kbd>Tab</kbd> then <kbd>Enter</kbd>, or click Reload, for a new passage</div>
+      <button class="reload" id="reloadBtn" type="button">↻ New passage</button>
+    </div>
+
+    <div class="results" id="results">
+      <h2>Page loaded.</h2>
+      <div class="stamp-row">
+        <div class="stamp">
+          <div class="big" id="finalWpm">0</div>
+          <div class="small">Words / min</div>
+        </div>
+        <div class="stamp acc">
+          <div class="big" id="finalAcc">0%</div>
+          <div class="small">Accuracy</div>
+        </div>
+        <div class="stamp err">
+          <div class="big" id="finalErr">0</div>
+          <div class="small">Total errors</div>
+        </div>
+      </div>
+      <div class="hint" id="finalDetail" style="font-family:'IBM Plex Mono',monospace;"></div>
+    </div>
+  </div>
+
+  <footer>Timer starts on your first keystroke · stats update live as you type</footer>
+</div>
+
+<script>
+(function () {
+  const passages = [
+    "The typewriter carriage returns with a satisfying bell, a small ceremony marking the end of every line and the start of the next.",
+    "Good typing speed is not about frantic motion but about rhythm, the fingers finding their letters before the mind fully decides.",
+    "Every craft has its quiet instruments, and for the writer it has always been the click and clatter of keys under steady hands.",
+    "Accuracy matters more than raw speed, because a fast typist who corrects constantly is often slower than one who moves with care.",
+    "A blank page is an invitation, not a threat, and the fastest way across it is simply to begin typing the first honest sentence.",
+    "Muscle memory turns language into motion, so that words seem to appear on the screen almost before you have thought them through."
+  ];
+
+  const passageEl = document.getElementById('passage');
+  const inputEl = document.getElementById('typeInput');
+  const counterEl = document.getElementById('passageCounter');
+  const statTime = document.getElementById('statTime');
+  const statWpm = document.getElementById('statWpm');
+  const statAcc = document.getElementById('statAcc');
+  const statErr = document.getElementById('statErr');
+  const resultsEl = document.getElementById('results');
+  const finalWpm = document.getElementById('finalWpm');
+  const finalAcc = document.getElementById('finalAcc');
+  const finalErr = document.getElementById('finalErr');
+  const finalDetail = document.getElementById('finalDetail');
+  const reloadBtn = document.getElementById('reloadBtn');
+
+  let currentText = '';
+  let passageIndex = 0;
+  let startTime = null;
+  let timerInterval = null;
+  let totalErrors = 0;      // cumulative mistyped keystrokes (for accuracy)
+  let finished = false;
+
+  function pickPassage() {
+    passageIndex = Math.floor(Math.random() * passages.length);
+    currentText = passages[passageIndex];
+    counterEl.textContent = 'passage ' + (passageIndex + 1) + ' / ' + passages.length;
+  }
+
+  function renderPassage(typed) {
+    let html = '';
+    for (let i = 0; i < currentText.length; i++) {
+      const char = currentText[i];
+      let cls = '';
+      if (i < typed.length) {
+        cls = typed[i] === char ? 'correct' : 'incorrect';
+      } else if (i === typed.length) {
+        cls = 'current';
+      }
+      const displayChar = char === ' ' ? '&nbsp;' : escapeHtml(char);
+      html += '<span class="' + cls + '">' + displayChar + '</span>';
+    }
+    passageEl.innerHTML = html;
+  }
+
+  function escapeHtml(ch) {
+    return ch.replace(/[&<>"']/g, function (c) {
+      return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c];
+    });
+  }
+
+  function reset() {
+    finished = false;
+    startTime = null;
+    totalErrors = 0;
+    clearInterval(timerInterval);
+    resultsEl.classList.remove('show');
+    inputEl.value = '';
+    inputEl.disabled = false;
+    pickPassage();
+    renderPassage('');
+    updateLiveStats('');
+    inputEl.focus();
+  }
+
+  function updateTimerDisplay() {
+    if (!startTime) return;
+    const elapsed = (Date.now() - startTime) / 1000;
+    statTime.textContent = elapsed.toFixed(1) + 's';
+  }
+
+  function computeLiveErrors(typed) {
+    let errs = 0;
+    for (let i = 0; i < typed.length; i++) {
+      if (typed[i] !== currentText[i]) errs++;
+    }
+    return errs;
+  }
+
+  function updateLiveStats(typed) {
+    const liveErrors = computeLiveErrors(typed);
+    statErr.textContent = liveErrors;
+
+    const correctChars = typed.length - liveErrors;
+    const accuracy = typed.length === 0 ? 100 : Math.max(0, Math.round((correctChars / typed.length) * 100));
+    statAcc.textContent = accuracy + '%';
+
+    if (startTime) {
+      const elapsedMin = (Date.now() - startTime) / 1000 / 60;
+      const wordsTyped = correctChars / 5;
+      const wpm = elapsedMin > 0 ? Math.round(wordsTyped / elapsedMin) : 0;
+      statWpm.textContent = Math.max(0, wpm);
+    }
+  }
+
+  function finish(typed) {
+    finished = true;
+    clearInterval(timerInterval);
+    inputEl.disabled = true;
+
+    const elapsedSec = (Date.now() - startTime) / 1000;
+    const elapsedMin = elapsedSec / 60;
+    const liveErrors = computeLiveErrors(typed);
+    const correctChars = typed.length - liveErrors;
+    const wpm = elapsedMin > 0 ? Math.round((correctChars / 5) / elapsedMin) : 0;
+    const accuracy = typed.length === 0 ? 100 : Math.max(0, Math.round((correctChars / typed.length) * 100));
+
+    finalWpm.textContent = wpm;
+    finalAcc.textContent = accuracy + '%';
+    finalErr.textContent = liveErrors;
+    finalDetail.textContent = elapsedSec.toFixed(1) + 's · ' + typed.length + ' characters · ' + correctChars + ' correct';
+
+    statTime.textContent = elapsedSec.toFixed(1) + 's';
+    statWpm.textContent = wpm;
+    statAcc.textContent = accuracy + '%';
+    statErr.textContent = liveErrors;
+
+    resultsEl.classList.add('show');
+  }
+
+  inputEl.addEventListener('input', function () {
+    if (finished) return;
+    const typed = inputEl.value;
+
+    if (!startTime && typed.length > 0) {
+      startTime = Date.now();
+      timerInterval = setInterval(updateTimerDisplay, 100);
+    }
+
+    // prevent typing past the passage length
+    if (typed.length > currentText.length) {
+      inputEl.value = typed.slice(0, currentText.length);
+      return;
+    }
+
+    renderPassage(typed);
+    updateLiveStats(typed);
+
+    if (typed.length === currentText.length) {
+      finish(typed);
+    }
+  });
+
+  reloadBtn.addEventListener('click', reset);
+
+  document.addEventListener('keydown', function (e) {
+    if (finished && e.key === 'Enter') {
+      reset();
+    }
+  });
+
+  // init
+  reset();
+})();
+</script>
+</body>
+</html>
